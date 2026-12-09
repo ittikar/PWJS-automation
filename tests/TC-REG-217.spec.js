@@ -28,6 +28,7 @@ const ASSET_GROUP_SLUGS = [
   'secondary-pre-ipo',
   'private-credit',
   'other-alternatives',
+  'venture-capital',
 ];
 
 async function loginAs(page, user) {
@@ -63,7 +64,7 @@ async function requestOneDataRoom(ownerSearch, ownerPage, requesterView, request
 
 test('TC-REG-217', async ({ page, browser }) => {
   // Two logins, then per asset group: a search, opening a few deals, a request and an approval.
-  test.setTimeout(600000);
+  test.setTimeout(900000);
 
   expect(REQUESTER.email, 'Requester and owner must be different accounts').not.toBe(OWNER.email);
 

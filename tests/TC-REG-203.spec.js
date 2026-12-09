@@ -24,6 +24,7 @@ const ASSET_GROUPS = {
   'secondary-pre-ipo': 'Secondary & Pre-IPO',
   'private-credit': 'Private Credit',
   'other-alternatives': 'Other Alternatives',
+  'venture-capital': 'Venture Capital',
 };
 const DEAL_TYPES = [
   { dealType: 'portfolio', listingPath: 'portfolios' },
@@ -31,8 +32,8 @@ const DEAL_TYPES = [
 ];
 
 test('TC-REG-203', async ({ page }) => {
-  // One login, then up to 10 search + run-due-diligence cycles (5 asset groups x 2 deal types).
-  test.setTimeout(600000);
+  // One login, then up to 12 search + run-due-diligence cycles (6 asset groups x 2 deal types).
+  test.setTimeout(900000);
 
   const loginPage = new LoginPage(page);
   const dashboardPage = new DashboardPage(page);
@@ -47,17 +48,19 @@ test('TC-REG-203', async ({ page }) => {
 
   const results = [];
 
-  // For every asset group, take the first Published portfolio/opportunity (if there is one)
-  // and start due diligence on it. A group with nothing published is recorded as skipped,
+  // For every asset group, take the first Published portfolio/opportunity that this account's
+  // organisation owns (if there is one) and start due diligence on it. The Published search also
+  // returns other organisations' deals; only the owner's tiles have an Edit button, so only those
+  // are used -- due diligence is never started on someone else's deal. A group with nothing published is recorded as skipped,
   // not failed; each iteration's try/catch keeps one group's failure from blocking the rest.
   for (const { dealType, listingPath } of DEAL_TYPES) {
     for (const [slug, assetGroupName] of Object.entries(ASSET_GROUPS)) {
       const entry = { dealType, assetGroup: slug };
       let dealName;
       try {
-        dealName = await dealSearchPage.findFirstDealWithStatus(listingUrl(slug, listingPath), 'Published');
+        [dealName] = await dealSearchPage.findOwnDealsWithStatus(listingUrl(slug, listingPath), 'Published');
         if (!dealName) {
-          results.push({ ...entry, status: 'SKIPPED', reason: 'No Published deal in this asset group' });
+          results.push({ ...entry, status: 'SKIPPED', reason: 'No Published deal of this organisation in this asset group' });
           continue;
         }
 

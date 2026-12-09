@@ -3,70 +3,84 @@
     "dealType": "portfolio",
     "assetGroup": "private-equity",
     "status": "SUCCESS",
-    "dealName": "ZENITH GROWTH PORTFOLIO 1794919663836",
-    "timestamp": "2026-11-17T12:58:44.202Z"
+    "dealName": "ZENITH INCOME PORTFOLIO 1796819031965",
+    "timestamp": "2026-12-09T12:38:18.422Z"
   },
   {
     "dealType": "portfolio",
     "assetGroup": "real-asset",
     "status": "SUCCESS",
-    "dealName": "HORIZON YIELD PORTFOLIO 1794919684935",
-    "timestamp": "2026-11-17T12:58:44.202Z"
+    "dealName": "HORIZON ANCHOR PORTFOLIO 1796819055266",
+    "timestamp": "2026-12-09T12:38:18.422Z"
   },
   {
     "dealType": "portfolio",
     "assetGroup": "secondary-pre-ipo",
     "status": "SUCCESS",
-    "dealName": "ZENITH GROWTH PORTFOLIO 1794919704220",
-    "timestamp": "2026-11-17T12:58:44.202Z"
+    "dealName": "GRANITE MOMENTUM PORTFOLIO 1796819075966",
+    "timestamp": "2026-12-09T12:38:18.422Z"
   },
   {
     "dealType": "portfolio",
     "assetGroup": "private-credit",
     "status": "SUCCESS",
-    "dealName": "VERTEX GROWTH PORTFOLIO 1794919724150",
-    "timestamp": "2026-11-17T12:58:44.202Z"
+    "dealName": "GRANITE INCOME PORTFOLIO 1796819098294",
+    "timestamp": "2026-12-09T12:38:18.422Z"
   },
   {
     "dealType": "portfolio",
     "assetGroup": "other-alternatives",
     "status": "SUCCESS",
-    "dealName": "PINNACLE YIELD PORTFOLIO 1794919743769",
-    "timestamp": "2026-11-17T12:58:44.202Z"
+    "dealName": "MERIDIAN COMPASS PORTFOLIO 1796819119084",
+    "timestamp": "2026-12-09T12:38:18.422Z"
+  },
+  {
+    "dealType": "portfolio",
+    "assetGroup": "venture-capital",
+    "status": "SUCCESS",
+    "dealName": "HORIZON COMPASS PORTFOLIO 1796819139933",
+    "timestamp": "2026-12-09T12:38:18.422Z"
   },
   {
     "dealType": "opportunity",
     "assetGroup": "private-equity",
     "status": "SUCCESS",
-    "dealName": "GRANITE COMPASS OPPORTUNITY 1794919774202",
-    "timestamp": "2026-11-17T12:58:44.202Z"
+    "dealName": "CRESTVIEW FRONTIER OPPORTUNITY 1796819172734",
+    "timestamp": "2026-12-09T12:38:18.422Z"
   },
   {
     "dealType": "opportunity",
     "assetGroup": "real-asset",
     "status": "SUCCESS",
-    "dealName": "ZENITH FRONTIER OPPORTUNITY 1794919792288",
-    "timestamp": "2026-11-17T12:58:44.202Z"
+    "dealName": "GRANITE ANCHOR OPPORTUNITY 1796819193115",
+    "timestamp": "2026-12-09T12:38:18.422Z"
   },
   {
     "dealType": "opportunity",
     "assetGroup": "secondary-pre-ipo",
     "status": "SUCCESS",
-    "dealName": "ATLAS YIELD OPPORTUNITY 1794919809734",
-    "timestamp": "2026-11-17T12:58:44.202Z"
+    "dealName": "GRANITE FRONTIER OPPORTUNITY 1796819212447",
+    "timestamp": "2026-12-09T12:38:18.422Z"
   },
   {
     "dealType": "opportunity",
     "assetGroup": "private-credit",
     "status": "SUCCESS",
-    "dealName": "ZENITH COMPASS OPPORTUNITY 1794919827302",
-    "timestamp": "2026-11-17T12:58:44.202Z"
+    "dealName": "ATLAS YIELD OPPORTUNITY 1796819232235",
+    "timestamp": "2026-12-09T12:38:18.422Z"
   },
   {
     "dealType": "opportunity",
     "assetGroup": "other-alternatives",
     "status": "SUCCESS",
-    "dealName": "ZENITH LEGACY OPPORTUNITY 1794919844320",
-    "timestamp": "2026-11-17T12:58:44.202Z"
+    "dealName": "CRESTVIEW LEGACY OPPORTUNITY 1796819252697",
+    "timestamp": "2026-12-09T12:38:18.422Z"
+  },
+  {
+    "dealType": "opportunity",
+    "assetGroup": "venture-capital",
+    "status": "SUCCESS",
+    "dealName": "ZENITH MOMENTUM OPPORTUNITY 1796819272284",
+    "timestamp": "2026-12-09T12:38:18.422Z"
   }
 ]

@@ -9,8 +9,11 @@ function finalFilePathFor(fileName) {
 // JSON array. A read-modify-write on a single shared file is a race: two tests' calls can
 // each read the array before the other has written, and whichever writes last silently
 // drops the other's entry. Separate files per asset group have no shared state to race on.
+// The staging folder is also unique to this run, so two runs at the same time (for example one
+// started from the IDE while another runs in a terminal) can't reset or delete each other's results.
+const RUN_ID = `${process.pid}-${Date.now()}`;
 function stagingDirFor(fileName) {
-  return path.join(TEST_DATA_DIR, '.deal-results', fileName.replace(/\.json$/, ''));
+  return path.join(TEST_DATA_DIR, '.deal-results', `${fileName.replace(/\.json$/, '')}-${RUN_ID}`);
 }
 
 // Clears out any results from a previous run so a stale "SUCCESS" from an earlier

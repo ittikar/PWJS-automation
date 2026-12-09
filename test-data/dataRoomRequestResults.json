@@ -2,31 +2,37 @@
   {
     "assetGroup": "private-equity",
     "status": "SUCCESS",
-    "dealName": "API CLUB DEAL 1794896951724285",
-    "timestamp": "2026-11-17T13:01:07.139Z"
+    "dealName": "ATLAS FRONTIER CLUB DEAL 1796813222709",
+    "timestamp": "2026-12-09T12:41:00.367Z"
   },
   {
     "assetGroup": "real-asset",
     "status": "SUCCESS",
-    "dealName": "API CLUB DEAL 179489658310026",
-    "timestamp": "2026-11-17T13:01:07.139Z"
+    "dealName": "GRANITE YIELD CLUB DEAL 1796813312970",
+    "timestamp": "2026-12-09T12:41:00.367Z"
   },
   {
     "assetGroup": "secondary-pre-ipo",
     "status": "SUCCESS",
-    "dealName": "PINNACLE FRONTIER CLUB DEAL 1794837432811",
-    "timestamp": "2026-11-17T13:01:07.139Z"
+    "dealName": "NOVA ANCHOR CLUB DEAL 1796813402793",
+    "timestamp": "2026-12-09T12:41:00.367Z"
   },
   {
     "assetGroup": "private-credit",
     "status": "SUCCESS",
-    "dealName": "ZENITH LEGACY CLUB DEAL 1794836989850",
-    "timestamp": "2026-11-17T13:01:07.139Z"
+    "dealName": "SUMMIT LEGACY CLUB DEAL 1796813496012",
+    "timestamp": "2026-12-09T12:41:00.367Z"
   },
   {
     "assetGroup": "other-alternatives",
     "status": "SUCCESS",
-    "dealName": "HORIZON LEGACY CLUB DEAL 1794837072999",
-    "timestamp": "2026-11-17T13:01:07.139Z"
+    "dealName": "MERIDIAN FRONTIER CLUB DEAL 1796813585979",
+    "timestamp": "2026-12-09T12:41:00.367Z"
+  },
+  {
+    "assetGroup": "venture-capital",
+    "status": "SUCCESS",
+    "dealName": "PINNACLE YIELD CLUB DEAL 1796813675260",
+    "timestamp": "2026-12-09T12:41:00.367Z"
   }
 ]

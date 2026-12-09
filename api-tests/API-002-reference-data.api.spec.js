@@ -57,7 +57,7 @@ test.describe('API-002 reference data', () => {
     expect(body.lookups.onboardingStatus.items.map(s => s.code)).toEqual(expect.arrayContaining(['DRAFT', 'INITIATED', 'APPROVED']));
   });
 
-  test('product hierarchy lists the five asset groups', async () => {
+  test('product hierarchy lists every asset group', async () => {
     const { body } = await session.get('/products/hierarchy', { params: { locale: 'en' }, expectStatus: 200 });
     const text = JSON.stringify(body);
     for (const slug of ASSET_GROUP_SLUGS) expect(text, `${slug} in the product hierarchy`).toContain(slug);

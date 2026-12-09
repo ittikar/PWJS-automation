@@ -10,7 +10,13 @@ export const DEAL_USER = readJson('test-data', 'dealUser.json');
 export const DATA_ROOM_REQUESTER = readJson('test-data', 'dataRoomRequester.json');
 export const KYB_DATA = readJson('test-data', 'kybData.json');
 
-export const ASSET_GROUP_SLUGS = ['private-equity', 'real-asset', 'secondary-pre-ipo', 'private-credit', 'other-alternatives'];
+export const ASSET_GROUP_SLUGS = ['private-equity', 'real-asset', 'secondary-pre-ipo', 'private-credit', 'other-alternatives', 'venture-capital'];
+
+// Since Nov 2026 a deal is only Published after a business expert gives due diligence its final
+// approval (it waits in DD_AWAITING_FINAL_APPROVAL until then), so tests can't make new Published
+// deals themselves. Tests that need one skip that group, with this reason, when none is left.
+export const AWAITING_FINAL_APPROVAL_NOTE =
+  'deals now wait in DD_AWAITING_FINAL_APPROVAL until a business expert approves them, so new ones are not published automatically';
 
 // 'private-equity' -> 'PRIVATE_EQUITY', the code the backend uses.
 export function assetGroupCode(slug) {

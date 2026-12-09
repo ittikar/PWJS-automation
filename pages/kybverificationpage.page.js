@@ -24,50 +24,75 @@ export class KybVerificationPage {
     return this.widget.getByRole('heading', { name, level: 1 });
   }
 
-  // Step 1 of the onboarding wizard ("AUM Details") sometimes appears first, asking to review the
-  // AUM entered in the chat; other times the wizard opens straight on the widget. When it shows,
-  // check the values and continue.
-  async confirmAumStepIfShown({ lowerLimit, upperLimit, currency }) {
-    const aumHeading = this.page.getByText('AUM Details', { exact: true });
-    const shown = await aumHeading
-      .or(this.page.locator('iframe[src*="sumsub.com"]'))
-      .first()
-      .waitFor({ state: 'visible', timeout: 30000 })
-      .then(() => aumHeading.isVisible());
-    if (!shown) return;
-
-    // The chat's AUM form stays on the page (disabled) under the same labels, so only look at the
-    // enabled fields, which belong to this step.
-    await expect(this.page.getByRole('textbox', { name: 'AUM Lower Limit', disabled: false })).toHaveValue(lowerLimit);
-    await expect(this.page.getByRole('textbox', { name: 'AUM Upper Limit', disabled: false })).toHaveValue(upperLimit);
-    // The currency picker is an input (e.g. value "USD - US Dollar"), so check its value, not its text.
-    await expect(this.page.getByRole('combobox', { name: 'Currency', disabled: false })).toHaveValue(
-      new RegExp(`^${currency}\\b`)
-    );
-    await this.page.getByRole('button', { name: 'Save & Continue' }).click();
+  // The widget's visible headings, buttons and alerts, and a screenshot saved to the scratch
+  // folder of the report, for error messages when it shows an unexpected screen.
+  async describeWidget() {
+    const texts = async loc =>
+      (await loc.evaluateAll(els => els.filter(e => e.offsetParent !== null).map(e => e.innerText.trim()).filter(Boolean)))
+        .slice(0, 12);
+    const headings = await texts(this.widget.locator('h1, h2, h3')).catch(() => []);
+    const buttons = await texts(this.widget.getByRole('button')).catch(() => []);
+    const alerts = await texts(this.widget.locator('[role="alert"], [class*="error" i]')).catch(() => []);
+    const shot = `test-results/kyb-widget-${Date.now()}.png`;
+    await this.page.screenshot({ path: shot }).catch(() => {});
+    return JSON.stringify({ headings, buttons, alerts, screenshot: shot });
   }
 
-  // Intro screen ("Verification for Ittikar"), then country of residence. The residence screen is
-  // only part of some flows (the organisation's own onboarding has it, a deal participant's
-  // verification doesn't), so it is answered only when it shows.
+  // Intro screen ("Verification for Ittikar"), then the optional screens before the company
+  // search. The residence and privacy screens only appear in some flows, so each is answered only
+  // when it shows.
   async acceptIntro(residence) {
     await expect(this.heading('Verification for Ittikar')).toBeVisible({ timeout: 60000 });
     await this.continueBtn.click();
 
+    // Before the company search, the widget may show (in either order, or not at all):
+    //  - "Data and Privacy": tick the personal-data acknowledgement, then Continue;
+    //  - "Confirm your country of residence": pick the residence option, then Continue.
+    // Handle whichever appears until the company search is reached.
     const residenceRadio = this.widget.getByRole('radio', { name: residence, exact: true });
-    await residenceRadio.or(this.heading("Let's find your company")).or(this.heading('Company information'))
-      .first().waitFor({ timeout: 30000 });
-    if (await residenceRadio.isVisible()) {
-      await residenceRadio.check();
-      await this.continueBtn.click();
+    const privacyHeading = this.heading('Data and Privacy');
+    const companyHeading = this.heading("Let's find your company").or(this.heading('Company information'));
+    for (let step = 0; step < 4; step++) {
+      try {
+        await residenceRadio.or(privacyHeading).or(companyHeading).first().waitFor({ timeout: 30000 });
+      } catch (err) {
+        throw new Error(`After the intro, none of Data and Privacy, the residence question or the company search was shown. The widget shows: ${await this.describeWidget()}`, { cause: err });
+      }
+      if (await companyHeading.first().isVisible()) return;
+      if (await privacyHeading.isVisible()) {
+        await this.passScreen(privacyHeading, async () => {
+          const box = this.widget.getByRole('checkbox').first();
+          if (!(await box.isChecked().catch(() => false))) await box.check();
+        });
+      } else {
+        await this.passScreen(this.heading('Confirm your country of residence'), async () => {
+          if (!(await residenceRadio.isChecked().catch(() => true))) await residenceRadio.check();
+        });
+      }
     }
+  }
+
+  // Answers a screen and clicks Continue, again if the click is ignored (it sometimes is), until
+  // the screen's heading goes away.
+  async passScreen(heading, answer) {
+    await expect(async () => {
+      if (await heading.isVisible().catch(() => false)) {
+        await answer();
+        await this.continueBtn.click({ timeout: 5000 });
+      }
+      await expect(heading).toBeHidden({ timeout: 8000 });
+    }).toPass({ timeout: 60000, intervals: [1000, 2000] });
   }
 
   // Company name, registration number and country come prefilled from signup. A test company
   // isn't in any registry, so the search finds nothing and the details are confirmed by hand.
   async confirmCompanyData({ companyName, entityType }) {
     const findHeading = this.heading("Let's find your company");
-    await findHeading.or(this.heading('Company information')).first().waitFor({ timeout: 30000 });
+    try {
+      await findHeading.or(this.heading('Company information')).first().waitFor({ timeout: 30000 });
+    } catch (err) {
+      throw new Error(`Company search screen not shown. The widget shows: ${await this.describeWidget()}`, { cause: err });
+    }
     if (await findHeading.isVisible()) await this.findCompanyBtn.click();
     // What the search leads to depends on the (random) country from signup:
     //  - straight to the "Company information" form (no registry for that country);
@@ -105,6 +130,9 @@ export class KybVerificationPage {
       this.widget.getByRole('listitem').filter({ hasText: new RegExp(`^\\s*${type}\\s*(Delete)?\\s*$`) });
     await expect(typeSelect.or(typeButton).first()).toBeAttached({ timeout: 30000 });
 
+    // One pass over the documents; types already uploaded (or no longer offered) are skipped,
+    // so it can safely be run again.
+    const uploadPass = async () => {
     for (const { type, file } of documents) {
       if ((await uploadedItem(type).count()) > 0) continue;
 
@@ -136,8 +164,25 @@ export class KybVerificationPage {
       await expect(uploadedItem(type)).toBeVisible({ timeout: 30000 });
       await expect(uploadedItem(type).getByRole('progressbar')).toHaveCount(0, { timeout: 60000 });
     }
+    };
 
-    await this.continueBtn.click();
+    // Continue should move on to the associated parties. If the widget stays here (it then says
+    // which category still needs a document), upload whatever is still missing and continue again.
+    const nextHeading = this.heading('Associated parties of your company');
+    await uploadPass();
+    for (let attempt = 1; ; attempt++) {
+      await this.continueBtn.click();
+      try {
+        await expect(nextHeading).toBeVisible({ timeout: 15000 });
+        return;
+      } catch (err) {
+        if (attempt === 3) {
+          const warnings = await this.widget.getByText(/You need to upload|required/i).allInnerTexts().catch(() => []);
+          throw new Error(`Still on "Company documents" after ${attempt} tries. Widget says: ${warnings.join(' | ') || '(nothing)'}`);
+        }
+        await uploadPass();
+      }
+    }
   }
 
   // Adds one individual with the given roles (e.g. UBO and Shareholder) and personal details.
@@ -203,19 +248,30 @@ export class KybVerificationPage {
 
     const createBtn = this.widget.getByRole('button', { name: 'Create beneficiary' });
     const addedHeading = this.widget.getByRole('heading', { name: `${person.firstName} ${person.lastName}`, level: 3 });
-    await expect(async () => {
-      if (await createBtn.isVisible().catch(() => false)) {
-        // Looked up on every pass: the address fields only appear once tax residence is chosen.
-        for (const f of extraFields) {
-          if (!f.value || (await f.field.count()) === 0 || (await f.isSet())) continue;
-          await f.set();
-          await this.page.waitForTimeout(700); // let the form re-render before the next field
+    try {
+      await expect(async () => {
+        if (await createBtn.isVisible().catch(() => false)) {
+          // Looked up on every pass: the address fields only appear once tax residence is chosen.
+          for (const f of extraFields) {
+            if (!f.value || (await f.field.count()) === 0 || (await f.isSet())) continue;
+            await f.set();
+            await this.page.waitForTimeout(700); // let the form re-render before the next field
+          }
+          await this.page.waitForTimeout(1000);
+          await createBtn.click({ timeout: 5000 });
         }
-        await this.page.waitForTimeout(1000);
-        await createBtn.click({ timeout: 5000 });
-      }
-      await expect(addedHeading).toBeVisible({ timeout: 10000 });
-    }).toPass({ timeout: 120000, intervals: [1000, 2000] });
+        await expect(addedHeading).toBeVisible({ timeout: 10000 });
+      }).toPass({ timeout: 120000, intervals: [1000, 2000] });
+    } catch (err) {
+      const invalid = await this.widget
+        .locator('[aria-invalid="true"]')
+        .evaluateAll(els => els.map(e => e.getAttribute('name') || e.getAttribute('aria-label') || e.id))
+        .catch(() => []);
+      throw new Error(
+        `Beneficiary "${person.firstName} ${person.lastName}" was not created. Fields marked invalid: ${JSON.stringify(invalid)}. The widget shows: ${await this.describeWidget()}`,
+        { cause: err }
+      );
+    }
   }
 
   // Submits the company verification. Sumsub then asks every associated party to verify their

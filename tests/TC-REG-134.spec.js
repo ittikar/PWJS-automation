@@ -30,6 +30,7 @@ const ASSET_GROUP_SLUGS = [
   'secondary-pre-ipo',
   'private-credit',
   'other-alternatives',
+  'venture-capital',
 ];
 
 async function createPortfolioPair(dealFormPage, slug) {
@@ -74,10 +75,10 @@ async function createPortfolioPair(dealFormPage, slug) {
 }
 
 test('TC-REG-134', async ({ page }) => {
-  // This test does a single login followed by 5 full asset-group create+submit cycles, each
+  // This test does a single login followed by 6 full asset-group create+submit cycles, each
   // followed by a search of the listing to confirm both deals show up there (retried when a
   // deal isn't found yet), which comfortably exceeds the project's default test timeout.
-  test.setTimeout(600000);
+  test.setTimeout(900000);
 
   const loginPage = new LoginPage(page);
   const dashboardPage = new DashboardPage(page);

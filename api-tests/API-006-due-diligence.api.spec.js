@@ -2,12 +2,12 @@ import { test, expect } from '@playwright/test';
 import { login } from './helpers/apiClient';
 import { DEAL_TYPES } from './helpers/dataRoom';
 import { createDraft, searchMyDeals } from './helpers/deals';
-import { ASSET_GROUP_SLUGS, DEAL_USER } from './helpers/testData';
+import { ASSET_GROUP_SLUGS, AWAITING_FINAL_APPROVAL_NOTE, DEAL_USER } from './helpers/testData';
 
 // Due diligence on the deal user's own Published portfolios and opportunities, in every asset
 // group: it starts, the deal then reports DD_IN_PROGRESS, a second start is refused while it runs,
-// and it can't be run on a deal that isn't published. Submitted deals are published about 15
-// minutes later, so a group fails if it has no Published deal that can run DD yet.
+// and it can't be run on a deal that isn't published. A group with no Published deal that can run
+// DD is skipped: new deals are only Published once a business expert approves their due diligence.
 
 const runDdPath = (dealType, complianceId) => `/services/deal-onboarding/${DEAL_TYPES[dealType].compliance}/${complianceId}/run-dd`;
 
@@ -31,7 +31,7 @@ test.describe('API-006 due diligence', () => {
     for (const slug of ASSET_GROUP_SLUGS) {
       test(`${dealType} in ${slug}: due diligence starts on a published deal`, async () => {
         const deal = await findDealReadyForDd(session, dealType, slug);
-        expect(deal, `an own Published ${dealType} in ${slug} that can run due diligence`).toBeTruthy();
+        test.skip(!deal, `No Published ${dealType} in ${slug} that can run due diligence; ${AWAITING_FINAL_APPROVAL_NOTE}.`);
 
         const { body: started } = await session.post(runDdPath(dealType, deal.complianceId), {}, { expectStatus: 200 });
         expect(started.status).toBe('DD_RUN_STARTED');

@@ -35,6 +35,7 @@ const ASSET_GROUP_SLUGS = [
   'secondary-pre-ipo',
   'private-credit',
   'other-alternatives',
+  'venture-capital',
 ];
 
 async function createClubDealPair(dealFormPage, slug) {
@@ -118,10 +119,31 @@ async function createParticipantClubDeal(dealFormPage, request, participantsCall
 
   // With a participant, submitting offers to verify it straight away; that opens the Sumsub widget.
   await expect(page.getByText('Would you like to verify the participant now?')).toBeVisible({ timeout: 15000 });
+  // The app then calls launch-kyc. Straight after submitting, the deal can still be at the
+  // Submitted stage, and the backend refuses (422 "…isn't available while the deal is at the
+  // Submitted stage"); if so, wait and click Yes again while the dialog is still offered.
   const widgetInit = page.waitForResponse(r => r.url().includes('/resources/sdkIntegrations/websdkInit'), {
-    timeout: 120000,
+    timeout: 180000,
   });
-  await page.getByRole('dialog').getByRole('button', { name: 'Yes' }).click();
+  const yesBtn = page.getByRole('dialog').getByRole('button', { name: 'Yes' });
+  for (let attempt = 1; ; attempt++) {
+    const launch = page
+      .waitForResponse(r => r.url().includes('/launch-kyc') && r.request().method() === 'POST', { timeout: 30000 })
+      .catch(() => null);
+    await yesBtn.click();
+    const response = await launch;
+    if (!response || response.ok()) break; // no call seen: let the websdkInit wait decide
+    const body = await response.text().catch(() => '');
+    const stillSubmitted = response.status() === 422 && /Submitted stage/i.test(body);
+    if (!stillSubmitted || attempt >= 6) {
+      throw new Error(`Launching the participant's verification failed (attempt ${attempt}): ${response.status()} ${body}`);
+    }
+    console.log(`${slug}: deal still at the Submitted stage, retrying participant verification (attempt ${attempt})`);
+    await page.waitForTimeout(5000);
+    if (!(await yesBtn.isVisible())) {
+      throw new Error(`Launching the participant's verification was refused (${body}) and the "verify now" dialog closed`);
+    }
+  }
   const { applicantId } = await (await widgetInit).json();
   expect(applicantId, 'Sumsub applicant ID from the widget').toBeTruthy();
 
@@ -164,7 +186,7 @@ async function createParticipantClubDeal(dealFormPage, request, participantsCall
 
 test('TC-REG-168', async ({ page, request }) => {
   // Per asset group: a draft, a submitted deal, and a submitted deal with a verified participant.
-  test.setTimeout(1800000);
+  test.setTimeout(2400000);
 
   const loginPage = new LoginPage(page);
   const dashboardPage = new DashboardPage(page);

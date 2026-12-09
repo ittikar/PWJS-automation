@@ -68,11 +68,17 @@ test.describe('API-005 club deals', () => {
 
       await submitDeal(session, request, 'clubDeal', slug, draft);
 
-      // Launching KYB creates the Sumsub company applicant for this participant.
-      const { body: launch } = await session.post(`${participantsPath(draft.id)}/${participant.id}/launch-kyc`, {}, {
-        params: clubDealQuery(slug),
-        expectStatus: 200,
-      });
+      // Launching KYB creates the Sumsub company applicant for this participant. The deal moves on
+      // from Submitted in the background, so retry while it's still at that stage.
+      let launch;
+      await expect(async () => {
+        const { status, body } = await session.post(`${participantsPath(draft.id)}/${participant.id}/launch-kyc`, {}, {
+          params: clubDealQuery(slug),
+        });
+        if (status === 422 && /Submitted stage/i.test(body?.message ?? '')) throw new Error(`deal still at Submitted: ${body.message}`);
+        expect(status, `launch-kyc: ${JSON.stringify(body)}`).toBe(200);
+        launch = body;
+      }).toPass({ timeout: 60000, intervals: [2000, 5000] });
       expect(launch.token, 'Sumsub access token for the widget').toBeTruthy();
 
       let applicant;

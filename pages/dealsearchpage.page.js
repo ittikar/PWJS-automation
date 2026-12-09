@@ -92,12 +92,6 @@ export class DealSearchPage {
     return label.replace(/^Deal name /, '').replace(/\. Click to copy\.$/, '');
   }
 
-  // Returns the first deal in this asset group with the given status, or null when it has none.
-  async findFirstDealWithStatus(listingUrl, status) {
-    if (!(await this.searchByStatus(listingUrl, status))) return null;
-    return this.tileDealName(this.resultTiles.first());
-  }
-
   // Returns the names of every deal in this asset group with the given status that the logged-in
   // organisation owns. For published deals the search also returns other organisations' deals,
   // which can't be told apart by name -- but only the owner's tiles offer an Edit button.
@@ -125,7 +119,7 @@ export class DealSearchPage {
     }
   }
 
-  // Opens a deal found by findDeal/findFirstDealWithStatus (still on the results page).
+  // Opens a deal found by findDeal/findOwnDealsWithStatus (still on the results page).
   async openDeal(name) {
     const tile = this.resultTiles.filter({ has: this.dealNameButton(name) });
     await tile.getByRole('button', { name: 'View', exact: true }).first().click({ timeout: 15000 });

@@ -3,50 +3,60 @@
     "assetGroup": "private-equity",
     "dealType": "opportunity",
     "status": "SUCCESS",
-    "draftName": "Meridian Frontier Opportunity 1794919769944",
-    "submittedName": "Granite Compass Opportunity 1794919774202",
+    "draftName": "Nova Growth Opportunity 1796819168046",
+    "submittedName": "Crestview Frontier Opportunity 1796819172734",
     "draftStatus": "Draft",
     "submittedStatus": "Setting Up Data Room",
-    "timestamp": "2026-11-17T12:49:48.544Z"
+    "timestamp": "2026-12-09T12:26:28.910Z"
   },
   {
     "assetGroup": "real-asset",
     "dealType": "opportunity",
     "status": "SUCCESS",
-    "draftName": "Horizon Growth Opportunity 1794919788545",
-    "submittedName": "Zenith Frontier Opportunity 1794919792288",
+    "draftName": "Horizon Growth Opportunity 1796819188910",
+    "submittedName": "Granite Anchor Opportunity 1796819193115",
     "draftStatus": "Draft",
     "submittedStatus": "Setting Up Data Room",
-    "timestamp": "2026-11-17T12:50:06.769Z"
+    "timestamp": "2026-12-09T12:26:49.121Z"
   },
   {
     "assetGroup": "secondary-pre-ipo",
     "dealType": "opportunity",
     "status": "SUCCESS",
-    "draftName": "Meridian Legacy Opportunity 1794919806769",
-    "submittedName": "Atlas Yield Opportunity 1794919809734",
+    "draftName": "Vertex Growth Opportunity 1796819209121",
+    "submittedName": "Granite Frontier Opportunity 1796819212447",
     "draftStatus": "Draft",
     "submittedStatus": "Setting Up Data Room",
-    "timestamp": "2026-11-17T12:50:23.595Z"
+    "timestamp": "2026-12-09T12:27:08.172Z"
   },
   {
     "assetGroup": "private-credit",
     "dealType": "opportunity",
     "status": "SUCCESS",
-    "draftName": "Atlas Growth Opportunity 1794919823596",
-    "submittedName": "Zenith Compass Opportunity 1794919827302",
+    "draftName": "Summit Yield Opportunity 1796819228172",
+    "submittedName": "Atlas Yield Opportunity 1796819232235",
     "draftStatus": "Draft",
     "submittedStatus": "Setting Up Data Room",
-    "timestamp": "2026-11-17T12:50:40.631Z"
+    "timestamp": "2026-12-09T12:27:28.731Z"
   },
   {
     "assetGroup": "other-alternatives",
     "dealType": "opportunity",
     "status": "SUCCESS",
-    "draftName": "Granite Compass Opportunity 1794919840632",
-    "submittedName": "Zenith Legacy Opportunity 1794919844320",
+    "draftName": "Pinnacle Frontier Opportunity 1796819248732",
+    "submittedName": "Crestview Legacy Opportunity 1796819252697",
     "draftStatus": "Draft",
     "submittedStatus": "Setting Up Data Room",
-    "timestamp": "2026-11-17T12:50:58.297Z"
+    "timestamp": "2026-12-09T12:27:48.277Z"
+  },
+  {
+    "assetGroup": "venture-capital",
+    "dealType": "opportunity",
+    "status": "SUCCESS",
+    "draftName": "Meridian Momentum Opportunity 1796819268278",
+    "submittedName": "Zenith Momentum Opportunity 1796819272284",
+    "draftStatus": "Draft",
+    "submittedStatus": "Setting Up Data Room",
+    "timestamp": "2026-12-09T12:28:08.303Z"
   }
 ]

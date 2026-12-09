@@ -10,10 +10,8 @@ All tests run against the SIT environment: `https://sit-ireland-dashboard.ittika
 2. [Running the tests](#2-running-the-tests)
 3. [Accounts and test data files](#3-accounts-and-test-data-files)
 4. [Test cases](#4-test-cases)
-   - [TC-REG-001: Sign up a new organisation](#tc-reg-001-sign-up-a-new-organisation)
-   - [TC-REG-033: Log in as the new user](#tc-reg-033-log-in-as-the-new-user)
-   - [TC-REG-044: New user's dashboard and organisation](#tc-reg-044-new-users-dashboard-and-organisation)
-   - [TC-REG-074: Self-service onboarding (AUM details)](#tc-reg-074-self-service-onboarding-aum-details)
+   - [TC-REG-033: Log in and check the welcome animation](#tc-reg-033-log-in-and-check-the-welcome-animation)
+   - [TC-REG-044: New user's dashboard and organisations](#tc-reg-044-new-users-dashboard-and-organisations)
    - [TC-REG-111: Invite Normal and Admin users](#tc-reg-111-invite-normal-and-admin-users)
    - [TC-REG-134: Create portfolios in every asset group](#tc-reg-134-create-portfolios-in-every-asset-group)
    - [TC-REG-146: Create opportunities in every asset group](#tc-reg-146-create-opportunities-in-every-asset-group)
@@ -31,21 +29,17 @@ All tests run against the SIT environment: `https://sit-ireland-dashboard.ittika
 
 The tests fall into two independent chains.
 
-**New-user chain.** These tests run in order, because each one reads the account that TC-REG-001 created.
+**New-user test.** TC-REG-044 checks a not-yet-onboarded user's dashboard, using the account in `test-data/newUser.json`. It isn't in `npm run suite`. In December 2026 two tests were **deleted**, because SIT no longer has any signup in the UI: the home page and `/login` offer only Sign In, and `/signup` redirects home.
+- TC-REG-001 (signup with an emailed code).
+- TC-REG-074 (self-service onboarding: AUM details and company verification), which needed a freshly signed-up account each time.
 
-```
-TC-REG-001  signs up a new organisation  ──►  test-data/signupResults.json
-     │
-     ├─► TC-REG-033  logs in as that user
-     ├─► TC-REG-044  checks the new user's dashboard and organisation
-     └─► TC-REG-074  completes self-service onboarding (AUM details)
-```
+**Login.** TC-REG-033 logs in with the same onboarded account the deal tests use (`test-data/dealUser.json`) and checks the welcome animation. It doesn't depend on a signup.
 
 **Deal chain.** These tests use a fixed, already-onboarded account (see [Accounts](#3-accounts-and-test-data-files)).
 
 ```
 TC-REG-134  portfolios      ┐
-TC-REG-146  opportunities   ├─► deals become Published ~15 min after submission
+TC-REG-146  opportunities   ├─► deals become Published once due diligence is approved
 TC-REG-168  club deals      ┘
      │
      ├─► TC-REG-203  runs due diligence on Published portfolios and opportunities
@@ -56,7 +50,7 @@ TC-REG-111 (inviting users) is standalone.
 
 **API tests.** `api-tests/` covers the same features by calling the backend directly, without a browser, using the deal-chain accounts. See [section 8](#8-api-tests-api-tests).
 
-The five asset groups used by every deal test are Private Equity, Real Asset, Secondary & Pre-IPO, Private Credit, and Other Alternatives.
+There are six asset groups: Private Equity, Real Asset, Secondary & Pre-IPO, Private Credit, Other Alternatives and **Venture Capital**. The app added Venture Capital in November 2026. Every UI deal test (134, 146, 168, 203, 217) and the API tests cover all six.
 
 ## 2. Running the tests
 
@@ -64,17 +58,18 @@ Run tests that share an account **one at a time** (`--workers=1`). The Playwrigh
 
 | What | Command |
 |---|---|
-| New-user chain | `npx playwright test tests/TC-REG-001.spec.js tests/TC-REG-033.spec.js tests/TC-REG-044.spec.js tests/TC-REG-074.spec.js --project=chromium --workers=1` |
+| New-user test | `npx playwright test tests/TC-REG-044.spec.js --project=chromium` |
 | Deal chain | `npx playwright test tests/TC-REG-134.spec.js tests/TC-REG-146.spec.js tests/TC-REG-168.spec.js tests/TC-REG-203.spec.js tests/TC-REG-217.spec.js --project=chromium --workers=1` |
 | One test, visible browser | `npx playwright test tests/TC-REG-217.spec.js --project=chromium --headed` |
-| `npm run suite` | Runs every `.spec.js` file in `tests/`, headed, one at a time, with no retries. They run in file-name order: 001 → 033 → 044 → 074 → 111 → 134 → 146 → 168 → 203 → 217. A new spec file is picked up automatically. TC-REG-001 waits for you to enter the OTP. |
-| `npm run regression` | Runs 001, 033, 044, 074, 111, 134, 146 and 168 headed, one worker, one retry. It does **not** include 203 or 217. |
+| `npm run suite` | The main regression run: **033 → 111 → 134 → 146 → 168 → 203 → 217**, headed, one at a time, no retries. Login with the welcome animation, inviting users (via Search screens and the organisation menu), deal creation in every asset group (portfolios, opportunities, club deals with a participant), due diligence and data room requests. It leaves out only the new user's dashboard and organisations test (044). It needs nobody at the machine. Takes about 30–40 minutes. |
+| `npm run suite:full` | Every `.spec.js` file in `tests/`, in file-name order (033 → 044 → 111 → 134 → 146 → 168 → 203 → 217). A new spec file is picked up automatically. |
+| `npm run smoke` | All eight tests, headed, one worker, one retry. |
 | `npm run api` | Runs every API test in `api-tests/` (no browser), one at a time. About 4–5 minutes. See [section 8](#8-api-tests-api-tests). |
 | HTML report | `npx playwright show-report` |
 
 Files run in alphabetical order with one worker, so the commands above keep the chains in sequence.
 
-**Typical durations:** each deal-creation test takes about 2 minutes, TC-REG-203 about 1 minute, TC-REG-217 about 2 minutes, and the whole deal chain about 8–10 minutes.
+**Typical durations:** TC-REG-134 and TC-REG-146 take about 2½ minutes each, TC-REG-168 about 10 minutes, TC-REG-203 about 1½ minutes and TC-REG-217 about 5 minutes.
 
 ## 3. Accounts and test data files
 
@@ -82,9 +77,9 @@ Files run in alphabetical order with one worker, so the commands above keep the 
 
 | Account | Organisation | Used by | Where it's set |
 |---|---|---|---|
-| Newly generated `user<timestamp>@yopmail.com` | Newly generated | 001, then 033, 044, 074 | Created by TC-REG-001 and saved to `signupResults.json` |
+| Not-onboarded account (currently `user17949193583345675@yopmail.com`) | Atlas Capital | 044 | `newUser.json` (originally created by the now-deleted TC-REG-001) |
 | `sasottijotro-8363@yopmail.com` | (Root user) | 111 | Hard-coded in `TC-REG-111.spec.js` |
-| Deal owner (currently `hilloummausimou-7060@yopmail.com`) | Mausimou technologies Pvt Ltd | 134, 146, 168, 203, owner in 217, and the API tests | `test-data/dealUser.json` |
+| Main test account (currently `brakeiquaudaubu-1977@yopmail.com`) | Brakeiquaudaubu Pvt Ltd | 033, 134, 146, 168, 203, owner in 217, and the API tests | `test-data/dealUser.json` |
 | Data room requester (currently `youyejoufrola-9251@yopmail.com`) | Youyejoufrola Pvt Ltd | Requester in 217, API-001, API-007 and API-008 | `test-data/dataRoomRequester.json` |
 
 To switch the deal tests to another account, edit the email and password in `test-data/dealUser.json`. The account must be onboarded, or it can't create deals. In TC-REG-217 the requester must belong to a **different organisation** from the owner; the test stops immediately if both files hold the same email.
@@ -93,11 +88,10 @@ To switch the deal tests to another account, edit the email and password in `tes
 
 | File | Read or written | Purpose |
 |---|---|---|
-| `signupData.json` | Read by 001 | Fixed signup values: first/last name, password, org name, registration number, country. Email, org name, registration number and country are overridden with generated values. |
-| `signupResults.json` | Written by 001; read by 033, 044, 074 | The last signup: email, password, organisation details, `status`. Later tests use the most recent entry with `status: "SUCCESS"`. |
-| `dealUser.json` | Read by 134, 146, 168, 203, 217 and the API tests | Deal owner login. |
+| `newUser.json` | Read by 044 | A registered account whose organisation isn't onboarded: email, password, name, organisation. Replace it to test with another account. |
+| `dealUser.json` | Read by 033, 134, 146, 168, 203, 217 and the API tests | The one main test account: TC-REG-033 logs in and checks the welcome animation with it, and the deal tests create deals with it. |
 | `dataRoomRequester.json` | Read by 217 and the API tests | Data room requester login. |
-| `kybData.json` | Read by 074, 168 and API-005 | What to enter in the company verification (Sumsub) widget: residence option, entity type, the document file for each document type, and the beneficiary's details. The beneficiary includes gender, tax residence and address, which only the club deal participant's form asks for. Also `participant`: the club deal participant's company name prefix, country (India) and registration number prefix, which a 6-digit stamp completes as a valid CIN. |
+| `kybData.json` | Read by 168 and API-005 | What to enter in the company verification (Sumsub) widget: residence option, entity type, the document file for each document type, and the beneficiary's details. The beneficiary includes gender, tax residence and address, which only the club deal participant's form asks for. Also `participant`: the club deal participant's company name prefix, country (India) and registration number prefix, which a 6-digit stamp completes as a valid CIN. |
 | `portfolioResults.json` | Written by 134 | Per asset group: draft name, submitted name, statuses seen in the UI, and the error if any. |
 | `opportunityResults.json` | Written by 146 | Same, for opportunities. |
 | `clubDealResults.json` | Written by 168 | Same, for club deals, plus the deal with a participant: its name and status, the participant company, Sumsub applicant ID and participant status. |
@@ -110,112 +104,81 @@ The `dataroom/` folder holds sample PDF files. The deal tests (UI and API) uploa
 
 ## 4. Test cases
 
-### TC-REG-001: Sign up a new organisation
+### TC-REG-033: Log in and check the welcome animation
 
-**File:** `tests/TC-REG-001.spec.js` · **Also covers:** TC-REG-014, TC-REG-021 · **Timeout:** 7 min, including up to 5 min waiting for the OTP · **Needs a person at the machine**
+**File:** `tests/TC-REG-033.spec.js` · **Account:** `dealUser.json` · **Timeout:** 2 min
 
-**Purpose:** a new user can create an account and organisation, and verify their email with a one-time code.
+**Purpose:** a user can log in, sees Itti's welcome animation, and lands on their own dashboard.
 
-**Generated data:** a unique email (`user<timestamp><random>@yopmail.com`), an organisation name (for example "Summit Capital"), a registration number (`REG-<timestamp><random>`), and a random country from the signup form's list. Name and password come from `signupData.json`.
-
-**Actions:**
-1. Print the generated email in the terminal, and add it to the HTML report as a "signup email" annotation.
-2. Open the home page and click **Create Account**.
-3. Fill in Work email, First name, Last name, Password, Confirm password, Organisation legal name, and Organisation number or code.
-4. Choose the country in the **Country** dropdown.
-5. Click **Proceed**.
-6. Print the email and its YOPmail inbox link (`https://yopmail.com/en/?login=<name>`) in the terminal, then **wait up to 5 minutes for you to enter the OTP**:
-   - Open the inbox link, pass YOPmail's "Verify you are human" check, and copy the 6-digit code.
-   - Type it into the six code boxes in the test's browser window. Click **Verify Email** if the form doesn't submit on its own.
-7. When the success dialog appears, the test clicks **OK** itself.
-8. Save the new account to `signupResults.json` and go to the login page.
-
-**Checks:** the whole flow finishes without an error (status `SUCCESS`). If no code is entered within 5 minutes, the test fails, and the email is shown in the failure message.
-
-**Output:** `test-data/signupResults.json`.
-
-**Notes:**
-- The browser always opens visibly for this test, even without `--headed`.
-- Because it needs a person, leave this test out of unattended runs such as CI.
-- The old automatic reader, `utils/otpReader.js`, is still in the repo but no longer used. YOPmail's "Verify you are human" check blocks it.
-
-### TC-REG-033: Log in as the new user
-
-**File:** `tests/TC-REG-033.spec.js` · **Depends on:** TC-REG-001
-
-**Purpose:** a newly signed-up user can log in and reach their dashboard.
+**The welcome animation** plays straight after every sign-in, not after a page reload. It lasts about 10 seconds:
+1. The Itti mark appears, animated, with the greeting **"Welcome back, &lt;first name&gt;"** (or "Good to see you, &lt;first name&gt;"), revealed with a wipe.
+2. A card says "I'm Itti, your AI assistant on Ittikar." and "Setting up **&lt;organisation&gt;** for you."
+3. Three steps run in turn, each ending in a chip: Verifying your organisation… → **Organisation verified**, Tailoring your dashboard… → **Dashboard tailored**, Preparing your suggestions… → **Suggestions ready**.
+4. **"All set. Welcome in."** Then the card collapses, and the greeting stays as the home page's heading, above "How can I help today?".
 
 **Actions:**
-1. Read the latest successful signup from `signupResults.json`.
-2. Log in with its email and password. If the account belongs to more than one organisation, pick the first onboarded one on the organisation selector.
-3. Wait for the redirect to the dashboard (`/itti`).
+1. Log in with the account in `dealUser.json`. If it belongs to more than one organisation, pick the first onboarded one.
+2. Wait for the dashboard (`/itti`) and follow the welcome animation (`DashboardPage.verifyWelcomeAnimation`).
+3. Reload the page.
 
-**Checks:** the user's email address is shown on the dashboard.
+**Checks:**
+- The greeting appears and has a CSS animation running (`greetingWipe`).
+- The Itti mark is animated (`ittiWordWipe`).
+- Itti's introduction appears and names an organisation.
+- All three step chips and "All set. Welcome in." appear.
+- The card then collapses (fades to opacity 0), and the greeting and "How can I help today?" stay.
+- The greeted first name, the organisation and the user's email all appear on the dashboard (sidebar and top bar).
+- After the reload, the dashboard loads **without** the welcome animation.
 
-### TC-REG-044: New user's dashboard and organisation
+The terminal shows what was seen, for example: `Welcome: "Welcome back, Youyejou", organisation "Youyejoufrola Pvt Ltd", animations greetingWipe, ittiWordWipe`.
 
-**File:** `tests/TC-REG-044.spec.js` · **Also covers:** TC-REG-051, TC-REG-054 · **Depends on:** TC-REG-001
+### TC-REG-044: New user's dashboard and organisations
 
-**Purpose:** a new, not-yet-onboarded user sees the right restrictions and options.
+**File:** `tests/TC-REG-044.spec.js` · **Also covers:** TC-REG-051, TC-REG-054 · **Account:** `test-data/newUser.json` · **Timeout:** 3 min
+
+**Purpose:** a new, not-yet-onboarded user sees the right restrictions and options, and can reach the organisation screens both ways the app offers: **Search screens** and the **organisation menu** in the header.
 
 **Actions:**
-1. Log in as the latest signed-up user and wait for the dashboard.
-2. Dismiss the "Quick tour" prompt if it appears.
-3. Go to the **Organisations** page.
+1. Log in as the latest signed-up user and wait for the dashboard. The Quick tour prompt is dismissed whenever it appears.
+2. **Search screens** (top of the sidebar): type "Organisations" and pick the match.
+3. Back to Home, then open the **organisation menu** (the organisation name at the top left of the header).
+4. **Organisation menu → Manage organisations.**
+5. Back to Home, then **Organisation menu → Create organisation**. Check the form, then click **Cancel**. Nothing is created: a second organisation that isn't onboarded would send every later login of this account to the organisation selector, which only picks onboarded ones.
 
 **Checks:**
 - The "Deals unlock once you're onboarded" banner is shown.
 - Both **Self-Service Onboarding** and **Assisted Onboarding** are offered.
-- On the Organisations page, the user has the **ROOT · READ-WRITE** role and the organisation is **NOT ONBOARDED**.
-
-### TC-REG-074: Self-service onboarding (AUM details)
-
-**File:** `tests/TC-REG-074.spec.js` · **Depends on:** TC-REG-001 (needs an account that hasn't entered AUM yet) · **Timeout:** 5 min
-
-**Purpose:** a new user can enter their AUM range through the Itti chat assistant and submit it for verification.
-
-**Actions:**
-1. Log in as the latest signed-up user, dismiss the Quick tour, and check both onboarding options are shown.
-2. Click **Self-Service Onboarding**.
-3. Wait up to 45 seconds for the AUM form (Currency, AUM Lower Limit, AUM Upper Limit). Itti sometimes replies with text only, so if the form doesn't appear, send a positive reply in the chat and wait again. Up to four replies are tried, starting with "Yes, please proceed with self-service onboarding."
-4. Enter **1M** as the lower limit and **10M** as the upper limit, choose **USD**, and click **Save**.
-5. Send **"Confirm and Submit"** in the chat. If the verification prompt doesn't appear within 45 seconds, send "Yes, please confirm and submit my AUM details."
-
-6. Click **Start Verification**. The app opens `/customer-onboarding` with Sumsub's company verification (KYB) widget, and the widget's start-up call (`websdkInit`) returns the organisation's **applicant ID**. The ID is printed in the terminal and added to the report.
-7. Fill in the widget from `test-data/kybData.json`:
-   - **Intro and residence:** click Continue, choose the country-of-residence option, and Continue.
-   - **Company data:** click **Find company**, then **Enter company data manually** (a test company isn't in any registry). Check the company name matches signup, choose the **Type of entity** (Private company), and click **Save and continue**.
-   - **Company documents:** upload a PDF for each required type (Incorporation certificate, Shareholder registry, Proof of address, Director registry), then Continue.
-   - **Associated parties:** add one individual with roles UBO and Shareholder, reason "Owns 25% or more", 100% ownership, name, date of birth, email, phone and nationality, then **Create beneficiary**.
-   - **Submit:** tick **Cannot be identified** for Trustee and click **Submit**. The widget shows "One last step", asking every associated party to verify their identity.
-8. The beneficiary's own check (ID document and live selfie) can't be automated, so approve the company applicant through the Sumsub API: `POST https://api.sumsub.com/resources/applicants/{applicantId}/-/approve`.
-9. Read the applicant back from Sumsub (`GET /resources/applicants/{applicantId}/one`) until its review result is **GREEN**, for up to 1 minute.
-
-**Checks:**
-- The AUM form appears.
-- After saving, Itti shows "AUM Range: 1,000,000 – 10,000,000 USD" and the Save button is disabled.
-- After confirming, **Start Verification** and **Remind me later** are both shown.
-- The widget returns an applicant ID, every widget step completes, and "One last step" appears after Submit.
-- The approve call succeeds and Sumsub reports the applicant's review as GREEN.
-
-**Sumsub credentials:** the API calls are signed with a Sumsub sandbox App Token and Secret Key. Put them in a local `.env` file as `SUMSUB_APP_TOKEN` and `SUMSUB_SECRET_KEY`; `.env.example` shows the format, and `.env` is ignored by git. Without them, the test fails at the approve step with a message saying so.
-
-**Notes:**
-- Saving changes the account's onboarding record, and submitting the widget completes its verification. An account that has done either shows different screens, so this test needs a fresh signup each time.
-- The test timeout is 10 minutes.
+- Through search, `/organisation` opens with the **Organisations** heading. The user has the **ROOT · READ-WRITE** role, the organisation is **NOT ONBOARDED**, and **Add Organisation** is offered.
+- The organisation menu lists:
+  - the user's organisation, marked **Not onboarded · ROOT**;
+  - **Create organisation** and **Manage organisations**;
+  - but **not Users**, which only appears once the organisation is onboarded.
+- Manage organisations opens the same Organisations page, with the same badges.
+- Create organisation opens `/organisation/create`, headed **Add organisation**. It has:
+  - Single family / Multi family;
+  - Organisation legal name, Organisation number or code, Tax ID, Country and Data residency;
+  - an **Add organisation** button.
+- Cancel leaves the form.
 
 ### TC-REG-111: Invite Normal and Admin users
 
-**File:** `tests/TC-REG-111.spec.js` · **Account:** `sasottijotro-8363@yopmail.com` (hard-coded)
+**File:** `tests/TC-REG-111.spec.js` · **Account:** `sasottijotro-8363@yopmail.com` (hard-coded) · **Timeout:** 3 min · **In `npm run suite`**
 
-**Purpose:** a root user can add members to their organisation with different roles.
+**Purpose:** a root user can reach **Users** both ways the app offers (the sidebar no longer has a Users link), and add members with different roles.
 
 **Actions:**
-1. Log in as the root user, dismiss the Quick tour, and open **Users**.
-2. Click **Add User**, fill in First name "Normal", Last name "User", email `normal.user.<timestamp>@yopmail.com`, choose role **Normal**, and submit.
-3. Repeat with "Admin", "User", `admin.user.<timestamp>@yopmail.com`, role **Admin**.
+1. Log in as the root user. The Quick tour prompt is dismissed whenever it appears.
+2. **Search screens:** type "Users" and pick the match. On the Users page, click **Add User** and fill in:
+   - First name "Normal", Last name "User";
+   - email `normal.user.<timestamp>@yopmail.com`;
+   - role **Normal**.
+
+   Then submit.
+3. Back to Home, then open the **organisation menu** in the header and check its items. Then choose **Users**, and add "Admin", "User", `admin.user.<timestamp>@yopmail.com`, role **Admin**.
 
 **Checks:**
+- Both routes open `/users` with the **Users** heading.
+- The organisation menu offers **Create organisation**, **Manage organisations** and **Users**.
 - After each invite, "The member has been successfully added. Temporary credentials have been emailed to them." is shown.
 - Both new email addresses appear in the users list.
 
@@ -223,9 +186,9 @@ The `dataroom/` folder holds sample PDF files. The deal tests (UI and API) uploa
 
 ### TC-REG-134: Create portfolios in every asset group
 
-**File:** `tests/TC-REG-134.spec.js` · **Account:** `dealUser.json` · **Timeout:** 10 min
+**File:** `tests/TC-REG-134.spec.js` · **Account:** `dealUser.json` · **Timeout:** 15 min
 
-**Purpose:** a portfolio can be saved as a draft and fully submitted in each of the five asset groups, and each one shows up in that group's listing.
+**Purpose:** a portfolio can be saved as a draft and fully submitted in each of the six asset groups, and each one shows up in that group's listing. That's 12 portfolios per run: a draft and a submitted one per group.
 
 **For each asset group, in turn:**
 
@@ -250,7 +213,7 @@ The `dataroom/` folder holds sample PDF files. The deal tests (UI and API) uploa
 2. The draft must be listed with status **Draft**.
 3. The submitted portfolio must be listed with any status other than Draft. Right after submission it shows **Setting Up Data Room**.
 
-**Final check:** all five asset groups are recorded as SUCCESS. If any isn't, the error names each failing group and the reason, for example `draft "…" not found in /deals/real-asset/portfolios`.
+**Final check:** all six asset groups are recorded as SUCCESS. If any isn't, the error names each failing group and the reason, for example `draft "…" not found in /deals/real-asset/portfolios`.
 
 **Output:** `test-data/portfolioResults.json`.
 
@@ -260,9 +223,9 @@ The `dataroom/` folder holds sample PDF files. The deal tests (UI and API) uploa
 
 ### TC-REG-146: Create opportunities in every asset group
 
-**File:** `tests/TC-REG-146.spec.js` · **Account:** `dealUser.json` · **Timeout:** 10 min
+**File:** `tests/TC-REG-146.spec.js` · **Account:** `dealUser.json` · **Timeout:** 15 min
 
-The same flow as TC-REG-134, for opportunities:
+The same flow as TC-REG-134, for opportunities (12 per run: a draft and a submitted one in each of the six groups):
 - Create page: `/deals/opportunities/create/details?assetGroup=<group>`.
 - Messages: "Your opportunity has been saved as a draft.", "Submit opportunity?", "Your opportunity has been submitted successfully."
 - The UI check searches the group's opportunities listing.
@@ -271,9 +234,9 @@ The same flow as TC-REG-134, for opportunities:
 
 ### TC-REG-168: Create club deals in every asset group
 
-**File:** `tests/TC-REG-168.spec.js` · **Account:** `dealUser.json` · **Timeout:** 30 min · **Needs:** `SUMSUB_APP_TOKEN` and `SUMSUB_SECRET_KEY` in `.env`
+**File:** `tests/TC-REG-168.spec.js` · **Account:** `dealUser.json` · **Timeout:** 40 min · **Needs:** `SUMSUB_APP_TOKEN` and `SUMSUB_SECRET_KEY` in `.env`
 
-The same overall flow as TC-REG-134, for club deals, but with **three** club deals per asset group (15 in all): a draft, a submitted deal without participants, and a submitted deal with a participant verified in Sumsub. The club deal form and steps differ:
+The same overall flow as TC-REG-134, for club deals, but with **three** club deals per asset group (18 in all): a draft, a submitted deal without participants, and a submitted deal with a participant verified in Sumsub. The club deal form and steps differ:
 
 **Deal details (all three deals):**
 - Name such as "Pinnacle Frontier Club Deal 1793613804246".
@@ -300,11 +263,14 @@ The same overall flow as TC-REG-134, for club deals, but with **three** club dea
    - Check that the participant is saved with status **KYB_PENDING** ("KYB Pending" on the page). Then click **Continue**.
 3. Upload two PDFs, **Submit**, then **OK** on "Submit deal?".
 4. "Would you like to verify the participant now?" → **Yes**. This opens the participant's Sumsub company verification at `/deals/launch-kyc`, and the test captures the applicant ID from `websdkInit`.
-5. Fill the widget with the same steps and data as TC-REG-074. Differences in this flow:
-   - There's no country-of-residence screen.
-   - There's no "Type of entity" field.
-   - The beneficiary also needs Gender, Tax residence country, Post code, City and State.
-   - There's no Trustee role.
+5. Fill in the widget from `test-data/kybData.json`:
+   - **Intro, privacy and residence:** click Continue. Then handle whichever of these the widget shows, in any order, clicking Continue again if a click is ignored:
+     - **Data and Privacy:** tick the personal-data acknowledgement and Continue (added by Sumsub in December 2026).
+     - **Confirm your country of residence:** choose the residence option and Continue.
+   - **Company data:** click **Find company**, then **Enter company data manually** or **Search again**, whichever is offered, until the "Company information" form appears. A test company isn't in any registry. Check the company name, choose the **Type of entity** if the form asks for it, and click **Save and continue**.
+   - **Company documents:** upload a PDF for each required type (Incorporation certificate, Shareholder registry, Proof of address, Director registry), using whichever document-type picker the widget shows, then Continue. If the widget stays on this step, re-upload what's missing and try again.
+   - **Associated parties:** add one individual with roles UBO and Shareholder, reason "Owns 25% or more", 100% ownership, name, date of birth, email, phone, nationality, gender, tax residence country, post code, city and state. Then **Create beneficiary**.
+   - **Submit:** tick **Cannot be identified** for Trustee if it's offered, and click **Submit**. The widget shows "One last step".
 6. **Sumsub check:**
    - The applicant's `externalUserId` is the participant's ID and its company name matches.
    - Approve it through the API, then check that the review answer is **GREEN**.
@@ -320,20 +286,20 @@ The same overall flow as TC-REG-134, for club deals, but with **three** club dea
 - `participantDealName` and `participantDealStatus`.
 - `participantCompany`, `participantApplicantId` and `participantKybStatus`.
 
-When all 5 groups succeed, the log lists all 15 deals.
+When all 6 groups succeed, the log lists all 18 deals.
 
 ---
 
 ### TC-REG-203: Run due diligence on published deals
 
-**File:** `tests/TC-REG-203.spec.js` · **Account:** `dealUser.json` · **Timeout:** 10 min
+**File:** `tests/TC-REG-203.spec.js` · **Account:** `dealUser.json` · **Timeout:** 15 min
 
-**Purpose:** due diligence can be started on a Published portfolio and a Published opportunity in each asset group.
+**Purpose:** due diligence can be started on one of the account's own Published portfolios and opportunities in each asset group.
 
 **For portfolios, then opportunities, in each asset group:**
-1. Open the group's search page and filter by status **Published**.
-2. If nothing matches, record the group as **SKIPPED** and move on.
-3. Otherwise open the first result's page.
+1. Open the group's search page and filter by status **Published**, then scroll until every result is loaded.
+2. Keep only the account's **own** deals, the tiles with an **Edit** button. The search also returns other organisations' Published deals, and those are never used.
+3. If none is left, record the group as **SKIPPED** and move on. Otherwise open the first own deal's page.
 4. Check the page heading matches the deal's name.
 5. Check the deal doesn't belong to a *different* asset group. The breadcrumb, such as "Private Equity · Portfolio · Search Funds", must not name another group. Older deals created with a generic asset class show no group in the breadcrumb, for example "Portfolio · Special Situations"; these are accepted.
 6. Click **Run Due Diligence**, check the "Run due diligence?" dialog appears, and click **Run due diligence**.
@@ -346,12 +312,11 @@ When all 5 groups succeed, the log lists all 15 deals.
 
 **Notes:**
 - The test only checks that due diligence **started**. The run itself takes 10–15 minutes in the background, and the test doesn't wait for it.
-- Each run uses up Published deals, because a deal with due diligence running is no longer Published. Run TC-REG-134 and TC-REG-146 about 15 minutes beforehand so there are fresh Published deals.
-- See [Known issues](#7-known-issues-and-open-items): this test can currently pick another organisation's published deal.
+- Each run uses up Published deals, because a deal with due diligence running is no longer Published. New deals are only Published once a business expert approves their due diligence, so creating deals beforehand no longer refills them.
 
 ### TC-REG-217: Request and approve club deal data rooms
 
-**File:** `tests/TC-REG-217.spec.js` · **Accounts:** owner from `dealUser.json`, requester from `dataRoomRequester.json` · **Timeout:** 10 min
+**File:** `tests/TC-REG-217.spec.js` · **Accounts:** owner from `dealUser.json`, requester from `dataRoomRequester.json` · **Timeout:** 15 min
 
 **Purpose:** a user from one organisation can request access to another organisation's club deal data room, and the owner can approve it.
 
@@ -387,7 +352,7 @@ If none of the owner's Published club deals in a group can still be requested, t
 **Output:** `test-data/dataRoomRequestResults.json`.
 
 **Notes:**
-- Each run uses up deals: once the requester has access to a deal, it can't be requested again. Run TC-REG-168 about 15 minutes beforehand to publish new club deals.
+- Each run uses up deals: once the requester has access to a deal, it can't be requested again. New club deals are only Published once a business expert approves their due diligence, so running TC-REG-168 beforehand no longer refills them.
 - The test doesn't remove access afterwards.
 
 ---
@@ -398,26 +363,21 @@ If none of the owner's Published club deals in a group can still be requested, t
 
 | File | Screen | Main actions |
 |---|---|---|
-| `signuppage.page.js` | Sign-up form | Open the form, fill it in, choose a country, proceed, wait for the email code to be entered by hand (or enter a given code) |
 | `loginpage.page.js` | Login | Log in; picks the first onboarded organisation if the organisation selector appears |
-| `dashboardpage.page.js` | Dashboard (`/itti`) | Wait for load, dismiss Quick tour, go to Users or Organisations; onboarding buttons and the "Deals unlock" banner |
-| `organisationspage.page.js` | Organisations | ROOT role and NOT ONBOARDED badges |
+| `dashboardpage.page.js` | Dashboard (`/itti`) | Wait for load, check the post-login welcome animation (`verifyWelcomeAnimation`), dismiss the Quick tour (also automatically, whenever its prompt blocks the page), open a screen through Search screens (`openViaSearch`) or the header's organisation menu (`openOrgMenu`, `openViaOrgMenu`), go Home; onboarding buttons and the "Deals unlock" banner |
+| `organisationspage.page.js` | Organisations | ROOT role and NOT ONBOARDED badges, Add Organisation; check the Create organisation form and cancel it |
 | `userspage.page.js` | Users | Add a user with a role and check the success message |
-| `onboardingchatpage.page.js` | Itti chat (onboarding) | Start self-service onboarding, nudge Itti until the AUM form appears, fill in and save AUM, confirm and submit |
 | `dealformpage.page.js` | Deal create forms | Fill portfolio/opportunity or club deal details, choose the group's asset class, save draft, save and continue, skip participants or add a participant organisation and continue, upload files, submit, dismiss dialogs, confirm the saved asset group |
 | `dealsearchpage.page.js` | Deal search (all three types) | Open the search scoped to an asset group, find a deal by name and read its status, find Published deals (or only the account's own), open a deal, check a draft/submitted pair or a single submitted deal |
 | `dealviewpage.page.js` | A deal's own page | Run due diligence and confirm it started; request data room access |
 | `dataroomrequestspage.page.js` | Data Room Requests | Switch between Received and Sent, approve a request, wait for a row's status |
-| `kybverificationpage.page.js` | Company verification (Sumsub widget) | Confirm the AUM Details step if shown, accept the intro (and residence, if asked), get past the company search whichever way it goes, confirm company data, upload company documents with either type picker, add an individual beneficiary (with address fields if asked), and submit. Used for the organisation (074) and for club deal participants (168). |
+| `kybverificationpage.page.js` | Company verification (Sumsub widget) | Accept the intro (and the Data and Privacy and residence screens, if shown), get past the company search whichever way it goes, confirm company data, upload company documents with either type picker, add an individual beneficiary (with address fields if asked), and submit. Used for club deal participants (168). |
 
 ### Helpers (`utils/`)
 
 | File | Purpose |
 |---|---|
-| `dataGenerator.js` | Unique emails, organisation names, registration numbers, random country, deal names (`<Adjective> <Noun> <Type> <timestamp>`) |
-| `countries.js` | Every country in the signup form's dropdown |
-| `otpReader.js` | Opens YOPmail in a new tab and reads the 6-digit code from the latest email. No longer used, because YOPmail's "Verify you are human" check blocks it. |
-| `jsonWriter.js` | Writes the signup result to `signupResults.json` |
+| `dataGenerator.js` | Deal names (`<Adjective> <Noun> <Type> <timestamp>`) |
 | `dealForm.js` | Picks random PDFs from `dataroom/` |
 | `sumsubApi.js` | Signed calls to the Sumsub API: approve an applicant, read an applicant's review status. Needs `SUMSUB_APP_TOKEN` and `SUMSUB_SECRET_KEY` in `.env`. |
 | `dealResults.js` | Records each asset group's deal result, merges them into the results file, fails with the list of groups that didn't succeed, and logs every created deal once all groups succeed |
@@ -430,24 +390,26 @@ If none of the owner's Published club deals in a group can still be requested, t
 |---|---|---|
 | For a second or two after the deal form loads, **Asset Class** lists generic or all classes before narrowing to the page's asset group. | The app files a deal under the group its asset class belongs to, so a class picked from the early list can put the deal in the wrong group. | Wait until the options exactly match the group's classes, then pick one. Afterwards, check the group the app saved. |
 | Clicking a listing's **Search** button before the page finishes loading opens a search across **all** asset groups. | A deal could appear to be in the right group when it isn't. | Open the search page directly with the asset group in the URL. |
-| The **Published** search returns other organisations' published deals as well as your own. | A test could act on someone else's deal. | TC-REG-217 keeps only tiles with an Edit button. TC-REG-203 doesn't yet; see [below](#7-known-issues-and-open-items). |
+| The **Published** search returns other organisations' published deals as well as your own. | A test could act on someone else's deal. | TC-REG-203 and TC-REG-217 keep only tiles with an Edit button, which only the owner's tiles have. |
 | A deal's page refreshes itself only every 60 seconds, and its status can say "Published" while due diligence is already running. | A due diligence check could miss a run that has started. | Reload while waiting, and accept either "DD In Progress" or "Due diligence is running". |
-| Itti's chat replies vary: sometimes the AUM form, sometimes text only. | The onboarding form may not appear on the first reply. | Send positive replies until it appears. |
 | The deal data room can get stuck on "Loading data room…" after saving. | Files can't be uploaded. | Reload the page before uploading. |
 | **Request data room access** sends immediately, and a sent request can't be withdrawn. | A mistaken click can't be undone. | Only request the owner's own deals, from the deal's page. |
-| Submitted deals take about 15 minutes to reach **Published** (data room setup, then publishing). | Tests that need Published deals find none straight after creating them. | Groups with nothing to use are SKIPPED, not FAILED. |
+| Since November 2026, a submitted deal is only **Published** after a business expert gives its due diligence final approval. Until then it waits in "DD awaiting final approval". | Tests that need Published deals (203, 217) use up the ones that exist, and new deals don't replace them on their own. | Groups with nothing to use are SKIPPED, not FAILED. To get them running again, ask for some submitted deals in that group to be approved. |
+| Straight after a club deal with a participant is submitted, the deal can still be at the Submitted stage when you click **Yes** to verify the participant. The backend then refuses with 422 ("…isn't available while the deal is at the Submitted stage"), and the Sumsub widget never opens. | TC-REG-168 timed out waiting for the widget. | TC-REG-168 watches the `launch-kyc` response, and on that refusal waits 5 seconds and clicks **Yes** again (up to 6 times). Any other refusal fails with the backend's message. |
+| In the Sumsub widget, the first **Continue** on "Confirm your country of residence" is sometimes ignored. | The widget stays on that screen. | Click Continue again until the screen moves on. If the widget shows a screen the test doesn't expect, the error lists its headings and buttons and saves a screenshot as `test-results/kyb-widget-<time>.png`. |
+| The **Take a quick tour** prompt can pop up at any time after login, on any screen. While it's open, the page behind it is hidden from accessibility queries. | Headings and buttons on the page "can't be found". | `DashboardPage` registers a Playwright locator handler that clicks **Not now** whenever the prompt blocks an action or check. |
+| Sumsub added a **Data and Privacy** screen after the widget's intro (December 2026). Continue stays disabled until the personal-data checkbox is ticked. | TC-REG-168 stopped there in every asset group. | Tick the box and Continue, then carry on with the residence question if it follows. |
+| Each asset group's result is staged in `test-data/.deal-results/`. A second run of the same test at the same time (for example one started from the VS Code Playwright extension) used to reset that folder. | The first groups' results were lost ("no result recorded"). | Each run now stages its results in its own folder, `<results file>-<process id>-<time>`. |
+| The welcome card stays in the page after the animation ends. It is faded to opacity 0 and collapsed, not removed. | Playwright still counts its text as visible. | TC-REG-033 checks that an ancestor of the card's text has opacity 0. |
 
 ## 7. Known issues and open items
 
-1. **Signup (TC-REG-001) needs the OTP entered by hand.** YOPmail shows a Cloudflare "Verify you are human" check before opening an email, so the code can't be read automatically. The test now waits for a person to type it in, so the new-user chain can't run unattended. Options for automating it again:
-   - a test-environment OTP bypass from the developers,
-   - an inbox service with an API (for example MailSlurp).
-2. **TC-REG-203 can run due diligence on another organisation's deal.** It takes the first Published result, and that search includes other organisations' deals. On 10 November most of the deals it chose belonged to Youyejoufrola Pvt Ltd rather than the deal account's organisation. Using the same "own deals only" filter as TC-REG-217 would fix this.
+1. **Signup is gone from SIT, so TC-REG-001 and TC-REG-074 were deleted (December 2026).** In a headless run of every test, TC-REG-001 waited 7 minutes for the **Create Account** button and failed. The home page, `/login` and `/signup` have no signup control of any kind. TC-REG-074 needed an account that hadn't started onboarding, and without signup there was no way to get one. The signup page object and helpers (`signuppage.page.js`, `otpReader.js`, `jsonWriter.js`, `signupData.json`) and 074's chat page object (`onboardingchatpage.page.js`) were deleted with them.
+2. **Due diligence was started on other organisations' deals in earlier runs.** Before December 2026, TC-REG-203 took the first Published result, and that search includes other organisations' deals. On 10 November most of the deals it chose belonged to Youyejoufrola Pvt Ltd, and on 9 December it picked "MILANO INVESTMENT PARTNERS SGR – PORTFOLIO – PC" and "– OPPORUNITY – PC". Those runs can't be undone. It now uses only the account's own deals.
 3. **A data room request that couldn't be withdrawn.** While building TC-REG-217, a request was sent from `youyejoufrola-9251` for "QA E2E PE BUYOUT 1106", a deal owned by neither test account. It is waiting for that deal's owner to approve or reject it.
 4. **Accounts are shared.** Two runs using the same account at the same time interfere with each other. Agree with anyone else running the suite before starting a deal-chain run.
-5. **TC-REG-001 records the username as `undefined_<timestamp>`.** `signupData.json` has no `username` field. This is only used for logging and the results file.
-6. **`npm run regression` doesn't include TC-REG-203 or TC-REG-217.**
-7. **Older deals with generic asset classes.** Deals created before the asset-class fix (around 2 November) have classes like "Special Situations" that belong to no group's list. Their pages show no asset group in the breadcrumb.
+5. **The sidebar's Users and Organisations links are gone (December 2026).** The screens are reached through **Search screens** or the organisation menu in the header, and TC-REG-044 and TC-REG-111 test both routes. **Users** is only in that menu once the organisation is onboarded.
+6. **Older deals with generic asset classes.** Deals created before the asset-class fix (around 2 November) have classes like "Special Situations" that belong to no group's list. Their pages show no asset group in the breadcrumb.
 
 ---
 
@@ -462,10 +424,8 @@ The same features as the UI suite, tested by calling the backend directly, with 
 - `SUMSUB_APP_TOKEN` and `SUMSUB_SECRET_KEY` in `.env` for the participant tests in API-005.
 
 **Not covered:**
-- Signup, because the emailed code can't be read automatically.
+- Signup, which no longer exists in the app.
 - The AUM onboarding step, because it's driven by the Itti chat, not by an endpoint.
-
-These stay UI-only (TC-REG-001 and TC-REG-074).
 
 ### How the tests log in
 
@@ -489,7 +449,7 @@ All of this is in `helpers/dataRoom.js`.
 | File | Scenarios |
 |---|---|
 | `API-001-auth` | Both accounts log in and read their profile (onboarded organisation, root/admin role). Refused cases: a wrong password, no session token, a made-up token, and a write without an idempotency key. |
-| `API-002-reference-data` | Each module (portfolio, opportunity, club deal) lists all 5 asset groups, each with its own unique asset classes, plus sectors and nature of deal. Also club deal settlement types and statuses, portfolio and opportunity statuses, organisation types and onboarding statuses, and the product hierarchy. |
+| `API-002-reference-data` | Each module (portfolio, opportunity, club deal) lists all 6 asset groups (Venture Capital was added in Nov 2026), each with its own unique asset classes, plus sectors and nature of deal. Also club deal settlement types and statuses, portfolio and opportunity statuses, organisation types and onboarding statuses, and the product hierarchy. |
 | `API-003-portfolios` | In every asset group: a draft is saved in the right group and listed as DRAFT. A second deal is created, its data room opened, 2 PDFs uploaded and listed, marked submittable, and submitted (SUBMITTED, then listed with a non-draft status). Submitting before the data room is opened is refused (422). |
 | `API-004-opportunities` | The same as API-003, for opportunities. |
 | `API-005-club-deals` | In every asset group there are three deals. **Draft.** **Submitted without participants.** **Submitted with a participant:** the participant is added as KYB_PENDING, and launching its KYB before submitting is refused (422). After submitting, `launch-kyc` creates the Sumsub company applicant, the app links the participant to it, and the test approves it in Sumsub (GREEN). The app then shows **KYB_PROVIDER_APPROVED**. Also: a participant without a company name or registration number is refused. |
@@ -510,7 +470,7 @@ All of this is in `helpers/dataRoom.js`.
 - **Each run creates deals on SIT:**
   - 10 portfolios, 10 opportunities and 15 club deals, plus a few drafts from the negative tests.
   - 5 Sumsub applicants.
-  - Data room requests for 5 Published club deals, which can't be undone.
-- **Running due diligence and data room requests uses up deals.** API-006 and API-007 need deals that were submitted about 15 minutes earlier and are now Published. If a group has none left, its test fails and names what was missing. Running TC-REG-168 or API-005 creates new ones.
+  - Data room requests for up to 6 Published club deals (one per group), which can't be undone.
+- **Running due diligence and data room requests uses up deals.** API-006 and API-007 need Published deals. Since Nov 2026, a deal is only Published after a business expert gives its due diligence final approval. Until then it waits in `DD_AWAITING_FINAL_APPROVAL`, so the tests can't make new Published deals themselves. If a group has none left, its test is **skipped** with the reason shown in the report. To bring it back, ask for some of the submitted deals in that group to be approved.
 - **A participant reaches a different status than in the UI.** Approving through the API gives KYB_PROVIDER_APPROVED. In the UI flow, filling the widget leaves it at KYB_SUBMITTED, because Sumsub then waits for the beneficiary's own ID and selfie check.
 

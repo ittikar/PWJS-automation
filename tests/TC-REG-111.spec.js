@@ -11,6 +11,7 @@ const ROOT_USER = {
 };
 
 test('TC-REG-111', async ({ page }) => {
+  test.setTimeout(180000);
   const loginPage = new LoginPage(page);
   const dashboardPage = new DashboardPage(page);
   const usersPage = new UsersPage(page);
@@ -20,12 +21,12 @@ test('TC-REG-111', async ({ page }) => {
 
   await dashboardPage.waitForLoad();
   await dashboardPage.dismissQuickTour();
-  await dashboardPage.goToUsers();
-
   const timestamp = Date.now();
   const normalUserEmail = `normal.user.${timestamp}@yopmail.com`;
   const adminUserEmail = `admin.user.${timestamp}@yopmail.com`;
 
+  // Route 1: "Search screens" -> Users, then invite the Normal user.
+  await dashboardPage.openViaSearch('Users');
   await usersPage.inviteUser({
     firstName: 'Normal',
     lastName: 'User',
@@ -33,6 +34,14 @@ test('TC-REG-111', async ({ page }) => {
     role: 'Normal',
   });
 
+  // Route 2: back home, then the organisation menu in the header -> Users, then invite the Admin user.
+  await dashboardPage.goHome();
+  const menuItems = await dashboardPage.openOrgMenu();
+  expect(menuItems, 'organisation menu items').toEqual(
+    expect.arrayContaining(['Create organisation', 'Manage organisations', 'Users'])
+  );
+  await page.keyboard.press('Escape');
+  await dashboardPage.openViaOrgMenu('Users');
   await usersPage.inviteUser({
     firstName: 'Admin',
     lastName: 'User',
